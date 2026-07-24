@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FBT | باشگاه دانشجویی</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --purple-1:#7b2ff7;
+    --purple-2:#a742ff;
+    --purple-3:#3d0e6b;
+    --pink-1:#f727c2;
+    --blue-1:#2e0fbd;
+    --bg-black:#08060d;
+    --card-bg:rgba(255,255,255,0.06);
+    --card-border:rgba(255,255,255,0.14);
+    --text-main:#f3eefc;
+    --text-dim:#b7a9d6;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{
+    height:100%;
+    font-family:'Vazirmatn', sans-serif;
+    background:var(--bg-black);
+    color:var(--text-main);
+    overflow-x:hidden;
+  }
+  /* ---------- Rotating RGB background, biased purple, slow ---------- */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:-50%;
+    width:200%;
+    height:200%;
+    background: conic-gradient(
+      from 0deg,
+      var(--purple-1) 0deg,
+      var(--pink-1) 60deg,
+      var(--blue-1) 130deg,
+      var(--purple-3) 200deg,
+      var(--purple-2) 270deg,
+      var(--purple-1) 360deg
+    );
+    filter: blur(90px) saturate(140%);
+    opacity:0.55;
+    animation: spin 42s linear infinite;
+    z-index:-2;
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    background: radial-gradient(circle at 50% 20%, rgba(8,6,13,0.2), rgba(8,6,13,0.92) 70%);
+    z-index:-1;
+  }
+  @keyframes spin{
+    from{ transform: rotate(0deg); }
+    to{ transform: rotate(360deg); }
+  }
+
+  .app{
+    max-width:520px;
+    margin:0 auto;
+    padding:18px 16px 40px;
+    min-height:100vh;
+  }
+
+  /* ---------- Header ---------- */
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:22px;
+    padding:14px 16px;
+    border-radius:20px;
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+  }
+  .brand .logo{
+    width:46px; height:46px;
+    border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,var(--purple-1),var(--pink-1));
+    font-weight:800;
+    font-size:16px;
+    letter-spacing:0.5px;
+    box-shadow:0 0 22px rgba(167,66,255,0.55);
+  }
+  .brand h1{ font-size:16px; font-weight:700; }
+  .brand p{ font-size:11.5px; color:var(--text-dim); margin-top:2px;}
+
+  /* ---------- Glass cards / menu ---------- */
+  .menu{ display:flex; flex-direction:column; gap:12px; }
+
+  .glass-card{
+    position:relative;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:16px 16px;
+    border-radius:20px;
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    cursor:pointer;
+    overflow:hidden;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .glass-card::before{
+    content:"";
+    position:absolute; inset:0;
+    background:linear-gradient(120deg, rgba(255,255,255,0.10), rgba(255,255,255,0) 45%);
+    pointer-events:none;
+  }
+  .glass-card:active{ transform:scale(0.97); }
+  .glass-card:hover{
+    border-color:rgba(167,66,255,0.55);
+    box-shadow:0 8px 30px rgba(123,47,247,0.25);
+  }
+  .glass-card .icon{
+    flex:0 0 auto;
+    width:48px; height:48px;
+    border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg, rgba(123,47,247,0.35), rgba(247,39,194,0.25));
+    border:1px solid rgba(255,255,255,0.15);
+    font-size:19px;
+    color:#fff;
+  }
+  .glass-card .info h3{ font-size:14.5px; font-weight:700; margin-bottom:3px;}
+  .glass-card .info p{ font-size:11.5px; color:var(--text-dim); line-height:1.5;}
+  .glass-card .chevron{
+    margin-inline-start:auto;
+    color:var(--text-dim);
+    font-size:13px;
+  }
+
+  /* ---------- Panels (sub pages) ---------- */
+  .panel{ display:none; flex-direction:column; gap:14px; animation:fadeIn .25s ease; }
+  .panel.active{ display:flex; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+  .panel-header{
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:4px;
+  }
+  .back-btn{
+    width:38px; height:38px;
+    border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    color:var(--text-main);
+    cursor:pointer;
+  }
+  .panel-header h2{ font-size:16px; font-weight:700; }
+
+  .field{
+    display:flex; flex-direction:column; gap:7px;
+  }
+  .field label{ font-size:12.5px; color:var(--text-dim); }
+  .field input[type=text], .field textarea{
+    width:100%;
+    padding:13px 14px;
+    border-radius:14px;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--card-border);
+    color:var(--text-main);
+    font-family:inherit;
+    font-size:13.5px;
+    outline:none;
+    backdrop-filter: blur(10px);
+  }
+  .field input::placeholder, .field textarea::placeholder{ color:#7a6c98; }
+  .field textarea{ min-height:100px; resize:vertical; }
+
+  .radio-group{ display:flex; gap:10px; }
+  .radio-opt{
+    flex:1;
+    text-align:center;
+    padding:11px 10px;
+    border-radius:13px;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--card-border);
+    cursor:pointer;
+    font-size:13px;
+    color:var(--text-dim);
+    transition:.15s;
+  }
+  .radio-opt.selected{
+    background:linear-gradient(135deg,var(--purple-1),var(--pink-1));
+    color:#fff;
+    border-color:transparent;
+    font-weight:700;
+  }
+
+  .primary-btn{
+    margin-top:6px;
+    padding:14px;
+    text-align:center;
+    border-radius:16px;
+    background:linear-gradient(135deg,var(--purple-1),var(--pink-1));
+    color:#fff;
+    font-weight:700;
+    font-size:14px;
+    border:none;
+    cursor:pointer;
+    box-shadow:0 8px 24px rgba(123,47,247,0.35);
+  }
+  .primary-btn:active{ transform:scale(0.98); }
+  .primary-btn.secondary{
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--card-border);
+    box-shadow:none;
+  }
+
+  .hint{ font-size:11px; color:var(--text-dim); line-height:1.6; }
+
+  .result-card{
+    padding:13px 14px;
+    border-radius:15px;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--card-border);
+  }
+  .result-card h4{ font-size:13.5px; margin-bottom:5px; }
+  .result-card p{ font-size:11.5px; color:var(--text-dim); margin-bottom:6px; line-height:1.6;}
+  .result-card a{ font-size:11.5px; color:#c99bff; text-decoration:none; }
+
+  .loading{ display:flex; align-items:center; gap:8px; color:var(--text-dim); font-size:12.5px;}
+  .spinner{
+    width:16px; height:16px;
+    border-radius:50%;
+    border:2px solid rgba(255,255,255,0.2);
+    border-top-color:var(--purple-2);
+    animation:sp .7s linear infinite;
+  }
+  @keyframes sp{ to{ transform:rotate(360deg); } }
+
+  .success-box{
+    text-align:center;
+    padding:30px 16px;
+    border-radius:20px;
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+  }
+  .success-box i{ font-size:40px; color:#8effb0; margin-bottom:10px; }
+  .success-box h3{ font-size:15px; margin-bottom:6px;}
+  .success-box p{ font-size:12px; color:var(--text-dim); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="brand">
+    <div class="logo">FBT</div>
+    <div>
+      <h1>باشگاه دانشجویی FBT</h1>
+      <p>مقاله، آموزش، ثبت‌نام تحصیلی و خدمات دانشجویی</p>
+    </div>
+  </div>
+
+  <!-- MAIN MENU -->
+  <div class="panel active" id="panel-main">
+    <div class="menu">
+      <div class="glass-card" data-target="panel-search">
+        <div class="icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+        <div class="info"><h3>جستجوی مقاله و کتاب</h3><p>جستجو بر اساس نام نویسنده</p></div>
+        <i class="fa-solid fa-chevron-left chevron"></i>
+      </div>
+
+      <div class="glass-card" data-target="panel-article">
+        <div class="icon"><i class="fa-solid fa-pen-nib"></i></div>
+        <div class="info"><h3>نوشتن مقاله</h3><p>ثبت درخواست نگارش مقاله</p></div>
+        <i class="fa-solid fa-chevron-left chevron"></i>
+      </div>
+
+      <div class="glass-card" data-target="panel-edu">
+        <div class="icon"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div class="info"><h3>آموزش</h3><p>جستجوی منابع آموزشی</p></div>
+        <i class="fa-solid fa-chevron-left chevron"></i>
+      </div>
+
+      <div class="glass-card" data-target="panel-enroll">
+        <div class="icon"><i class="fa-solid fa-user-graduate"></i></div>
+        <div class="info"><h3>ثبت‌نام دانشجو</h3><p>ثبت‌نام برای تحصیل در خارج</p></div>
+        <i class="fa-solid fa-chevron-left chevron"></i>
+      </div>
+
+      <div class="glass-card" data-target="panel-support">
+        <div class="icon"><i class="fa-solid fa-headset"></i></div>
+        <div class="info"><h3>پشتیبانی</h3><p>ارتباط مستقیم با پشتیبانی</p></div>
+        <i class="fa-solid fa-chevron-left chevron"></i>
+      </div>
+
+      <div class="glass-card" data-target="panel-shop">
+        <div class="icon"><i class="fa-solid fa-box-open"></i></div>
+        <div class="info"><h3>ارسال کالای دانشجویی از چین</h3><p>ثبت درخواست خرید و ارسال کالا</p></div>
+        <i class="fa-solid fa-chevron-left chevron"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1) SEARCH ARTICLES / BOOKS -->
+  <div class="panel" id="panel-search">
+    <div class="panel-header">
+      <div class="back-btn" data-back="panel-main"><i class="fa-solid fa-arrow-right"></i></div>
+      <h2>جستجوی مقاله و کتاب</h2>
+    </div>
+    <div class="field">
+      <label>نام و نام خانوادگی نویسنده</label>
+      <input type="text" id="search-author" placeholder="مثال: Ali Rezaei">
+    </div>
+    <button class="primary-btn" id="btn-search">جستجو</button>
+    <div id="search-results"></div>
+  </div>
+
+  <!-- 2) WRITE ARTICLE -->
+  <div class="panel" id="panel-article">
+    <div class="panel-header">
+      <div class="back-btn" data-back="panel-main"><i class="fa-solid fa-arrow-right"></i></div>
+      <h2>نوشتن مقاله</h2>
+    </div>
+    <div class="field">
+      <label>نام و نام خانوادگی</label>
+      <input type="text" id="art-name" placeholder="نام و نام خانوادگی خود را وارد کنید">
+    </div>
+    <div class="field">
+      <label>موضوع مقاله</label>
+      <textarea id="art-topic" placeholder="موضوع مقاله را بنویسید"></textarea>
+    </div>
+    <div class="field">
+      <label>علاقه‌مند به چاپ مقاله در مجله هستید؟</label>
+      <div class="radio-group">
+        <div class="radio-opt" data-group="art-journal" data-value="بله">بله</div>
+        <div class="radio-opt" data-group="art-journal" data-value="خیر">خیر</div>
+      </div>
+    </div>
+    <button class="primary-btn" id="btn-article-submit">ارسال درخواست</button>
+  </div>
+
+  <!-- 3) EDUCATION -->
+  <div class="panel" id="panel-edu">
+    <div class="panel-header">
+      <div class="back-btn" data-back="panel-main"><i class="fa-solid fa-arrow-right"></i></div>
+      <h2>آموزش</h2>
+    </div>
+    <div class="field">
+      <label>موضوع آموزشی مورد نظر</label>
+      <input type="text" id="edu-topic" placeholder="مثال: یادگیری ماشین">
+    </div>
+    <button class="primary-btn" id="btn-edu-search">جستجو در وب</button>
+    <div id="edu-results"></div>
+  </div>
+
+  <!-- 4) STUDENT ENROLLMENT -->
+  <div class="panel" id="panel-enroll">
+    <div class="panel-header">
+      <div class="back-btn" data-back="panel-main"><i class="fa-solid fa-arrow-right"></i></div>
+      <h2>ثبت‌نام دانشجو</h2>
+    </div>
+    <div class="field">
+      <label>نام و نام خانوادگی</label>
+      <input type="text" id="enr-name" placeholder="نام و نام خانوادگی">
+    </div>
+    <div class="field">
+      <label>کشور مقصد برای تحصیل</label>
+      <input type="text" id="enr-country" placeholder="مثال: آلمان">
+    </div>
+    <div class="field">
+      <label>رشته مورد نظر برای تحصیل</label>
+      <input type="text" id="enr-field" placeholder="مثال: مهندسی کامپیوتر">
+    </div>
+    <button class="primary-btn" id="btn-enroll-submit">ارسال ثبت‌نام</button>
+  </div>
+
+  <!-- 5) SUPPORT -->
+  <div class="panel" id="panel-support">
+    <div class="panel-header">
+      <div class="back-btn" data-back="panel-main"><i class="fa-solid fa-arrow-right"></i></div>
+      <h2>پشتیبانی</h2>
+    </div>
+    <div class="field">
+      <label>پیام خود را بنویسید</label>
+      <textarea id="sup-message" placeholder="سوال یا مشکل خود را شرح دهید..."></textarea>
+    </div>
+    <button class="primary-btn" id="btn-support-submit">ارسال به پشتیبانی</button>
+  </div>
+
+  <!-- 6) STUDENT SHOPPING FROM CHINA -->
+  <div class="panel" id="panel-shop">
+    <div class="panel-header">
+      <div class="back-btn" data-back="panel-main"><i class="fa-solid fa-arrow-right"></i></div>
+      <h2>ارسال کالای دانشجویی از چین</h2>
+    </div>
+    <div class="field">
+      <label>لینک کالای مورد نظر (در صورت تمایل)</label>
+      <input type="text" id="shop-link" placeholder="https://...">
+    </div>
+    <div class="field">
+      <label>نام کالا، مدل، برند و سال ساخت (در صورت تمایل)</label>
+      <textarea id="shop-desc" placeholder="مثال: لپ‌تاپ ایسوس مدل X، سال ۲۰۲۴"></textarea>
+    </div>
+    <button class="primary-btn" id="btn-shop-submit">ارسال درخواست</button>
+    <p class="hint">حداقل یکی از دو فیلد بالا را تکمیل کنید.</p>
+  </div>
+
+  <!-- SUCCESS PANEL -->
+  <div class="panel" id="panel-success">
+    <div class="success-box">
+      <i class="fa-solid fa-circle-check"></i>
+      <h3>درخواست شما ثبت شد</h3>
+      <p>در اسرع وقت با شما تماس گرفته می‌شود.</p>
+      <button class="primary-btn secondary" style="margin-top:16px;" data-back="panel-main">بازگشت به منو</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const tg = window.Telegram ? window.Telegram.WebApp : null;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  function showPanel(id){
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  document.querySelectorAll('[data-target]').forEach(el=>{
+    el.addEventListener('click', ()=> showPanel(el.dataset.target));
+  });
+  document.querySelectorAll('[data-back]').forEach(el=>{
+    el.addEventListener('click', ()=> showPanel(el.dataset.back));
+  });
+
+  // radio groups
+  document.querySelectorAll('.radio-opt').forEach(opt=>{
+    opt.addEventListener('click', ()=>{
+      const group = opt.dataset.group;
+      document.querySelectorAll(`.radio-opt[data-group="${group}"]`).forEach(o=>o.classList.remove('selected'));
+      opt.classList.add('selected');
+    });
+  });
+
+  // send data back to the bot (bot forwards it to Shiravi4333 / target chat)
+  function sendToBot(payload){
+    if (tg && tg.sendData){
+      tg.sendData(JSON.stringify(payload));
+    } else {
+      console.log('WebApp.sendData not available, payload:', payload);
+    }
+    showPanel('panel-success');
+  }
+
+  // ---- 2) Write article ----
+  document.getElementById('btn-article-submit').addEventListener('click', ()=>{
+    const name = document.getElementById('art-name').value.trim();
+    const topic = document.getElementById('art-topic').value.trim();
+    const journalEl = document.querySelector('.radio-opt[data-group="art-journal"].selected');
+    if(!name || !topic || !journalEl){
+      alert('لطفاً همه فیلدها را تکمیل کنید.');
+      return;
+    }
+    sendToBot({
+      type: 'write_article',
+      name, topic,
+      journal_interest: journalEl.dataset.value
+    });
+  });
+
+  // ---- 4) Student enrollment ----
+  document.getElementById('btn-enroll-submit').addEventListener('click', ()=>{
+    const name = document.getElementById('enr-name').value.trim();
+    const country = document.getElementById('enr-country').value.trim();
+    const field = document.getElementById('enr-field').value.trim();
+    if(!name || !country || !field){
+      alert('لطفاً همه فیلدها را تکمیل کنید.');
+      return;
+    }
+    sendToBot({ type:'student_enrollment', name, country, field });
+  });
+
+  // ---- 5) Support ----
+  document.getElementById('btn-support-submit').addEventListener('click', ()=>{
+    const message = document.getElementById('sup-message').value.trim();
+    if(!message){ alert('لطفاً پیام خود را بنویسید.'); return; }
+    sendToBot({ type:'support', message });
+  });
+
+  // ---- 6) Shopping from China ----
+  document.getElementById('btn-shop-submit').addEventListener('click', ()=>{
+    const link = document.getElementById('shop-link').value.trim();
+    const desc = document.getElementById('shop-desc').value.trim();
+    if(!link && !desc){ alert('حداقل یکی از فیلدها را تکمیل کنید.'); return; }
+    sendToBot({ type:'china_shopping', link, desc });
+  });
+
+  // ---- 1) Search articles/books by author (Semantic Scholar public API) ----
+  document.getElementById('btn-search').addEventListener('click', async ()=>{
+    const author = document.getElementById('search-author').value.trim();
+    const box = document.getElementById('search-results');
+    if(!author){ alert('نام نویسنده را وارد کنید.'); return; }
+    box.innerHTML = '<div class="loading"><div class="spinner"></div> در حال جستجو...</div>';
+    try{
+      const authorRes = await fetch(`https://api.semanticscholar.org/graph/v1/author/search?query=${encodeURIComponent(author)}&fields=name,paperCount`);
+      const authorData = await authorRes.json();
+      if(!authorData.data || authorData.data.length === 0){
+        box.innerHTML = '<p class="hint">نتیجه‌ای برای این نویسنده یافت نشد.</p>';
+        return;
+      }
+      const first = authorData.data[0];
+      const papersRes = await fetch(`https://api.semanticscholar.org/graph/v1/author/${first.authorId}/papers?fields=title,year,venue,url,abstract&limit=10`);
+      const papersData = await papersRes.json();
+      let html = `<div class="hint" style="margin-bottom:8px;">نویسنده: ${first.name} — تعداد مقالات: ${first.paperCount||0}</div>`;
+      (papersData.data||[]).forEach(p=>{
+        html += `<div class="result-card">
+          <h4>${p.title||'بدون عنوان'}</h4>
+          <p>${p.venue||''} ${p.year? '· '+p.year:''}</p>
+          ${p.url? `<a href="${p.url}" target="_blank">مشاهده مقاله <i class="fa-solid fa-arrow-up-left-from-square"></i></a>`:''}
+        </div>`;
+      });
+      box.innerHTML = html || '<p class="hint">مقاله‌ای یافت نشد.</p>';
+    }catch(e){
+      box.innerHTML = '<p class="hint">خطا در دریافت اطلاعات. اتصال اینترنت را بررسی کنید.</p>';
+    }
+  });
+
+  // ---- 3) Education search (Wikipedia FA as a free open resource index) ----
+  document.getElementById('btn-edu-search').addEventListener('click', async ()=>{
+    const topic = document.getElementById('edu-topic').value.trim();
+    const box = document.getElementById('edu-results');
+    if(!topic){ alert('موضوع آموزشی را وارد کنید.'); return; }
+    box.innerHTML = '<div class="loading"><div class="spinner"></div> در حال جستجو...</div>';
+    try{
+      const res = await fetch(`https://fa.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(topic)}&format=json&origin=*`);
+      const data = await res.json();
+      const items = (data.query && data.query.search) || [];
+      if(items.length === 0){
+        box.innerHTML = '<p class="hint">نتیجه‌ای یافت نشد.</p>';
+        return;
+      }
+      let html = '';
+      items.slice(0,8).forEach(it=>{
+        const snippet = it.snippet.replace(/<[^>]+>/g,'');
+        const link = `https://fa.wikipedia.org/wiki/${encodeURIComponent(it.title)}`;
+        html += `<div class="result-card">
+          <h4>${it.title}</h4>
+          <p>${snippet}...</p>
+          <a href="${link}" target="_blank">مشاهده منبع <i class="fa-solid fa-arrow-up-left-from-square"></i></a>
+        </div>`;
+      });
+      box.innerHTML = html;
+    }catch(e){
+      box.innerHTML = '<p class="hint">خطا در دریافت اطلاعات. اتصال اینترنت را بررسی کنید.</p>';
+    }
+  });
+</script>
+</body>
+</html>
